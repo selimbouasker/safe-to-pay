@@ -120,6 +120,21 @@ describe("settle, line by line", () => {
     expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toBe("No change order found for this extra work");
   });
 
+  it("counts everything already billed on a change order", () => {
+    const row = { item: "6", description: "Extra outlets", billedToDate: 6_000, changeOrderId: 9 };
+    const billing = { ...RECORDS.billing, lines: [...RECORDS.billing.lines, row, { ...row, item: "7" }] };
+    expect(settle({ ...RECORDS, billing }, linkedTo("CO-09")).lines[1]?.holdReason).toBe(
+      "Previous billing is $0.00 here, $12,000.00 in Procore",
+    );
+  });
+
+  it("holds extra work linked to a change order with another price", () => {
+    const records = withApplication({ lines: [WIRING, { ...OUTLETS, scheduledValue: 9_000, thisPeriod: 9_000 }] });
+    expect(settle(records, linkedTo("CO-09")).lines[1]?.holdReason).toBe(
+      "The price is $9,000.00 here, $12,000.00 on change order CO-09",
+    );
+  });
+
   it("lets the agent hold a line, never release one", () => {
     const hold = { ...linkedTo("CO-09"), holds: [{ item: "1", reason: "Disputed in the note" }] };
     expect(settle(RECORDS, hold).lines[0]?.holdReason).toBe("Disputed in the note");
@@ -146,9 +161,19 @@ describe("settle, problems that hold the whole payment", () => {
     ["another company sends it", withApplication({ subcontractor: "Tall Pine Roofing LLC" }), /contract is with Harborline/],
     ["the previous payments are wrong", { ...RECORDS, billing: { ...RECORDS.billing, approvedToDate: 60_000 } }, /Previous payments/],
     ["the retainage is too low", withApplication({ summary: { ...RECORDS.payApplication.summary, retainage: 0 } }), /Retainage/],
+    ["an item is listed twice", withApplication({ lines: [WIRING, WIRING, OUTLETS] }), /Item 1 is listed twice/],
+    ["a line is negative", withApplication({ lines: [WIRING, { ...OUTLETS, thisPeriod: -5_000 }] }), /Item 2 is negative/],
+    ["the lines are worth more than the request", withApplication({ lines: [{ ...WIRING, billedBefore: 60_000, thisPeriod: 40_000 }, OUTLETS] }), /more than the payment requested/],
+    ["the contract price is wrong", withApplication({ summary: { ...RECORDS.payApplication.summary, originalContractSum: 150_000 } }), /Contract price/],
   ])("holds everything when %s", (_case, records, problem) => {
     const result = settle(records, linkedTo("CO-09"));
     expect(result).toMatchObject(HOLD);
     expect(result.problems.join("\n")).toMatch(problem);
+  });
+
+  it("holds everything when the agent holds an item that does not exist", () => {
+    const result = settle(RECORDS, { ...linkedTo("CO-09"), holds: [{ item: "12", reason: "Disputed" }] });
+    expect(result).toMatchObject(HOLD);
+    expect(result.problems).toEqual(["Item 12: Disputed"]);
   });
 });

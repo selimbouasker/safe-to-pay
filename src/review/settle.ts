@@ -53,11 +53,13 @@ export function settle(records: Records, findings: Findings): Settlement {
   const lines = records.payApplication.lines
     .filter((line) => line.thisPeriod !== 0 || line.storedMaterials !== 0)
     .map((line) => settleLine(line, records, findings));
-  const problems = findProblems(records);
-  const payable = problems.length > 0 ? [] : lines.filter((line) => !line.holdReason);
-
   const requested = records.payApplication.summary.paymentDue;
-  const safeToPay = afterRetainage(sum(payable.map((line) => line.amount)), records.subcontract.retainageRate);
+  const payable = sum(lines.filter((line) => !line.holdReason).map((line) => line.amount));
+  const net = toCents(payable * (1 - records.subcontract.retainageRate));
+
+  const problems = [...findProblems(records), ...findUnknownHolds(records, findings)];
+  if (net - requested >= 0.01) problems.push(`The lines give ${usd(net)}, more than the payment requested`);
+  const safeToPay = problems.length > 0 ? 0 : net;
   const onHold = toCents(requested - safeToPay);
   const verdict = safeToPay <= 0 ? "Hold" : onHold === 0 ? "Approve" : "Approve in part";
   return { verdict, requested, safeToPay, onHold, lines, problems };
@@ -99,13 +101,20 @@ function checkExtraWork(line: Line, records: Records, findings: Findings): { sou
   // Two lines can point to the same change order: together, they must fit in it.
   const items = matches.filter((match) => match.changeOrderNumber === number).map((match) => match.item);
   const sameOrder = records.payApplication.lines.filter((entry) => items.includes(entry.item));
-  const billed = records.billing.lines.find((entry) => entry.changeOrderId === order.id);
+  const billed = records.billing.lines.filter((entry) => entry.changeOrderId === order.id);
   return {
     source: order.source,
     problem:
-      checkPrevious(line, billed?.billedToDate ?? 0) ??
+      checkOrderPrice(line, order) ??
+      checkPrevious(line, sum(billed.map((entry) => entry.billedToDate))) ??
       checkPrice(sum(sameOrder.map((entry) => entry.billedBefore + entry.thisPeriod)), order.amount),
   };
+}
+
+/** The agent makes the link, so code confirms it: the price must be the one of the change order. */
+function checkOrderPrice(line: Line, order: ChangeOrder): string | null {
+  if (sameAmount(line.scheduledValue, order.amount)) return null;
+  return `The price is ${usd(line.scheduledValue)} here, ${usd(order.amount)} on change order ${order.number}`;
 }
 
 function checkPrevious(line: Line, inProcore: number): string | null {
@@ -120,10 +129,12 @@ function checkPrice(billedToDate: number, price: number): string | null {
 function findProblems(records: Records): string[] {
   const { payApplication, subcontract, billing, insurance, waivers } = records;
   const { summary } = payApplication;
-  const problems = [...payApplication.mathProblems];
+  const problems = [...payApplication.mathProblems, ...checkItems(payApplication.lines)];
   if (!sameText(payApplication.subcontractor, subcontract.subcontractor))
     problems.push(`The contract is with ${subcontract.subcontractor}, not ${payApplication.subcontractor}`);
   if (!subcontract.signed) problems.push("The contract is not signed");
+  if (!sameAmount(summary.originalContractSum, subcontract.total))
+    problems.push(`Contract price: ${usd(summary.originalContractSum)} here, ${usd(subcontract.total)} in Procore`);
   if (!payApplication.signedOn) problems.push("The pay application is not signed");
   if (!sameAmount(summary.previousPayments, billing.approvedToDate))
     problems.push(`Previous payments: ${usd(summary.previousPayments)} here, ${usd(billing.approvedToDate)} in Procore`);
@@ -139,6 +150,24 @@ function findProblems(records: Records): string[] {
   return [...problems, ...checkCertificate(insurance, subcontract.subcontractor), ...waiverProblems];
 }
 
+function checkItems(lines: Line[]): string[] {
+  const items = lines.map((line) => line.item);
+  const repeated = new Set(items.filter((item, index) => items.indexOf(item) !== index));
+  // raccourci: a credit holds the whole payment. To accept one, always subtract it, even when its line is held.
+  const negative = lines.filter((line) => Math.min(line.thisPeriod, line.billedBefore, line.storedMaterials) < 0);
+  return [
+    ...[...repeated].map((item) => `Item ${item} is listed twice`),
+    ...negative.map((line) => `Item ${line.item} is negative`),
+  ];
+}
+
+/** A hold on an item that does not exist must not be lost: it holds the whole payment. */
+function findUnknownHolds({ payApplication }: Records, { holds }: Findings): string[] {
+  return holds
+    .filter((hold) => !payApplication.lines.some((line) => line.item === hold.item))
+    .map((hold) => `Item ${hold.item}: ${hold.reason}`);
+}
+
 function checkCertificate(insurance: InsuranceCheck | null, subcontractor: string): string[] {
   if (!insurance) return ["No insurance certificate"];
   const problems = insurance.checks
@@ -148,10 +177,6 @@ function checkCertificate(insurance: InsuranceCheck | null, subcontractor: strin
   if (!sameText(insurance.insuredName ?? "", subcontractor))
     problems.push(`The insurance certificate is for ${insurance.insuredName ?? "an unknown company"}`);
   return problems;
-}
-
-function afterRetainage(amount: number, rate: number): number {
-  return toCents(amount * (1 - rate));
 }
 
 function toCents(amount: number): number {

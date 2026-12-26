@@ -37,9 +37,10 @@ const invoiceLines = z.array(
     position: z.number(),
     description_of_work: z.string(),
     total_completed_and_stored_to_date: amount,
-    change_order_package_id: z.number().nullish(),
   }),
 );
+
+const changeOrderLines = z.array(invoiceLines.element.extend({ change_order_package_id: z.number() }));
 
 /** Finds what was already billed and approved on a contract. Returns null when the contract does not exist. */
 export async function findBillingHistory(contractNumber: string): Promise<BillingHistory | null> {
@@ -72,15 +73,15 @@ async function readApprovedInvoices(contractId: number) {
 /** Each invoice carries the totals since the start, so the latest one is enough. */
 async function readLines(invoiceId: number): Promise<BillingHistory["lines"]> {
   const project = setting("PROCORE_PROJECT_ID");
-  const read = async (kind: string) =>
-    invoiceLines.parse(await readProcore(`/rest/v1.0/requisitions/${invoiceId}/${kind}?project_id=${project}`));
+  const read = (kind: string) => readProcore(`/rest/v1.0/requisitions/${invoiceId}/${kind}?project_id=${project}`);
   const [work, extraWork] = await Promise.all([read("contract_detail_items"), read("change_order_items")]);
-  return [...work, ...extraWork]
+  const workLines = invoiceLines.parse(work).map((line) => ({ ...line, change_order_package_id: null }));
+  return [...workLines, ...changeOrderLines.parse(extraWork)]
     .toSorted((a, b) => a.position - b.position)
     .map((line) => ({
       item: String(line.position),
       description: line.description_of_work,
       billedToDate: line.total_completed_and_stored_to_date,
-      changeOrderId: line.change_order_package_id ?? null,
+      changeOrderId: line.change_order_package_id,
     }));
 }
