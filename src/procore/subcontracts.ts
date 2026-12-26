@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { readProcore, setting } from "./client";
 import { amount, projectPage } from "./format";
+import { readProcoreList } from "./list";
 
 export type Subcontract = {
   number: string;
@@ -45,10 +46,7 @@ export async function findSubcontract(number: string): Promise<Subcontract | nul
 /** Procore knows a contract by its own id, not by the number written on it. */
 export async function findContractId(number: string): Promise<number | null> {
   const project = setting("PROCORE_PROJECT_ID");
-  // raccourci: reads the first 100 contracts of the project. Beyond that, follow the pages.
-  const contracts = contractList.parse(
-    await readProcore(`/rest/v1.0/work_order_contracts?project_id=${project}&per_page=100`),
-  );
+  const contracts = contractList.parse(await readProcoreList(`/rest/v1.0/work_order_contracts?project_id=${project}`));
   return contracts.find((contract) => contract.number === number)?.id ?? null;
 }
 

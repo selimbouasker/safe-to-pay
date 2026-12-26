@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { readProcore, setting } from "./client";
 import { amount, projectPage } from "./format";
+import { readProcoreList } from "./list";
 import { findContractId } from "./subcontracts";
 
 export type BillingHistory = {
@@ -13,6 +14,9 @@ export type BillingHistory = {
   /** Approved invoices, oldest first. */
   invoices: { number: string; from: string; to: string; approved: number; source: string }[];
 };
+
+/** Procore has two ways to approve an invoice: as it is, or with remarks. */
+const APPROVED = ["approved", "approved_as_noted"];
 
 /** Procore calls a sub's invoice a "requisition". */
 const invoiceList = z.array(
@@ -58,10 +62,9 @@ export async function findBillingHistory(contractNumber: string): Promise<Billin
 
 async function readApprovedInvoices(contractId: number) {
   const project = setting("PROCORE_PROJECT_ID");
-  // raccourci: reads the first 100 invoices of the project. Beyond that, follow the pages.
-  const invoices = invoiceList.parse(await readProcore(`/rest/v1.0/requisitions?project_id=${project}&per_page=100`));
+  const invoices = invoiceList.parse(await readProcoreList(`/rest/v1.0/requisitions?project_id=${project}`));
   return invoices
-    .filter((invoice) => invoice.commitment_id === contractId && invoice.status === "approved")
+    .filter((invoice) => invoice.commitment_id === contractId && APPROVED.includes(invoice.status))
     .toSorted((a, b) => a.number - b.number);
 }
 

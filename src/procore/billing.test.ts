@@ -26,7 +26,7 @@ const ANSWERS: Record<string, unknown> = {
   "/work_order_contracts?": [{ id: 1, number: "SC-101" }, { id: 2, number: "SC-104" }],
   "/requisitions?": [
     invoice(2, "approved", "23750.00", "3000.00"),
-    invoice(1, "approved", "33250.00", "1750.00"),
+    invoice(1, "approved_as_noted", "33250.00", "1750.00"),
     invoice(3, "draft", "9999.00", "9999.00"),
     invoice(4, "approved", "8888.00", "8888.00", 7),
   ],
