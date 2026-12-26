@@ -1,3 +1,4 @@
+import { sameText } from "@/documents/compare";
 import { usd } from "@/documents/usd";
 import type { LienWaiver } from "./schema";
 
@@ -30,7 +31,7 @@ function checkOne(
   const waiver = sameKind.find((candidate) => candidate.throughDate === payment.periodEnd) ?? sameKind[0];
   if (!waiver) return [`${name} is missing`];
   const problems: string[] = [];
-  if (simplify(waiver.claimant) !== simplify(subcontractor))
+  if (!sameText(waiver.claimant, subcontractor))
     problems.push(`${name} is from ${waiver.claimant}, not ${subcontractor}`);
   if (Math.abs(waiver.amount - payment.amount) >= 0.01)
     problems.push(`${name} is for ${usd(waiver.amount)}, not ${usd(payment.amount)}`);
@@ -38,9 +39,4 @@ function checkOne(
     problems.push(`${name} covers the work until ${waiver.throughDate}, not ${payment.periodEnd}`);
   if (!waiver.signedOn) problems.push(`${name} is not signed`);
   return problems;
-}
-
-/** "Harborline Electric, LLC" and "Harborline Electric LLC" are the same company. */
-function simplify(company: string): string {
-  return company.toLowerCase().replace(/[^a-z0-9]/g, "");
 }

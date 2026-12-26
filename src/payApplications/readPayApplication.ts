@@ -6,10 +6,14 @@ import { type PayApplication, payApplicationSchema } from "./schema";
 
 const FOLDER = path.join(process.cwd(), "demo/pay-applications");
 
+export type ReadPayApplication = PayApplication & {
+  /** Totals that do not add up. */
+  mathProblems: string[];
+  file: string;
+};
+
 /** Reads a pay application PDF, such as "harborline-november". Returns null when there is no such file. */
-export async function readPayApplication(
-  id: string,
-): Promise<(PayApplication & { mathProblems: string[]; file: string }) | null> {
+export async function readPayApplication(id: string): Promise<ReadPayApplication | null> {
   const file = `${id}.pdf`;
   // The name comes from the model: only open a file that is really in the folder.
   if (!(await readdir(FOLDER)).includes(file)) return null;
