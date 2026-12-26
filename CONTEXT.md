@@ -108,7 +108,10 @@ If the PM approves the extra outlets although CO-07 is not signed, Harborline go
 
 - TypeScript, Next.js, React, Zod, Vitest, pnpm.
 - Vercel AI SDK, `ToolLoopAgent`, with Claude (`claude-opus-5-6`). Reusable base for future agents.
-- ERP: fictional records behind one read-only interface. A real one, QuickBooks sandbox first choice, can come later.
+- Procore sandbox, read through its API: contracts, change orders and past billing. The agent only gets tools that read.
+- The November pay applications are PDFs from the subs, in `demo/pay-applications/`. Procore refuses a line for a change
+  order that is not approved, so the PDF is where a sub can claim one. Same content as the AIA G702S and G703S forms, in
+  our own layout.
 - Later, not in v1: Vercel Workflows, to pause for days and resume; a cron schedule; a database.
 
 Check the current AI SDK docs before writing: version 7 differs from older examples.
