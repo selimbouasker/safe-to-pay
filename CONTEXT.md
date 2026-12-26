@@ -13,19 +13,20 @@ Construction Financial Benchmarker, seen through a Bridgit article, not checked 
 
 ## The product
 
-The agent does all the paperwork checks. The project manager (PM) only answers what requires seeing the site: is the
-work really done?
+The agent does all the paperwork checks and proposes a verdict. The project manager (PM) reviews it and answers two
+questions: is the work really done, and is the extra work approved?
 
 1. A run starts for the billing period. In the demo: a "Run now" button. Later: a scheduled job.
 2. The agent checks every pay application of the period.
-3. The PM opens their tasks and enters the real progress of each billed contract line.
-4. Only then does the app state a verdict: **Approve**, **Approve in part** or **Hold**.
-5. A person approves. Nothing is ever paid by the tool.
+3. The app shows a proposed verdict: **Approve**, **Approve in part** or **Hold**. Each finding links to its source,
+   such as the signed change order.
+4. The PM enters the real progress of each billed contract line, then answers "Do you approve all the extra work?"
+   below the extra work found by the agent.
+5. The verdict becomes final after the PM's answers. A person approves. Nothing is ever paid by the tool.
 6. If the amount is lower than requested, the email to the sub lists what to change and asks for a revised pay
    application, with a new conditional waiver for the new amount.
 
-Steps 2 and 3 can happen in any order. Until the PM has answered, the screen says "Waiting for progress" and shows
-the checks already done, but no verdict and no safe amount.
+Until the PM has answered, the verdict is marked as proposed, not final.
 
 ## Six questions and their source of truth
 
@@ -35,7 +36,7 @@ The pay application is a claim, not a source of truth.
 |---|---|
 | What did we agree to pay? | Subcontract and its schedule of values (price of each part) |
 | What was already billed? | Previous pay applications, in the ERP |
-| Is the extra work approved? | Signed change orders. A go-ahead by message is not a signature |
+| Is the extra work approved? | Signed change orders, shown to the PM, who confirms. A go-ahead by message is not a signature |
 | Is the sub insured? | Certificate of insurance, checked by coicheck |
 | Are both lien waivers there? | Waivers on file: unconditional for the last payment, conditional for this one |
 | Is the work really done? | The PM |
@@ -43,8 +44,8 @@ The pay application is a claim, not a source of truth.
 ## Tools of the agent
 
 Read only: `list_pay_apps`, `read_pay_app`, `get_subcontract`, `get_billing_history`, `find_change_orders`,
-`check_insurance`, `get_lien_waivers`. To finish: `submit_findings` (called `submit_verdict` in earlier talks; the
-verdict now comes after the PM). There is no `get_progress`: progress comes from the PM, in the app.
+`check_insurance`, `get_lien_waivers`. To finish: `submit_findings` (called `submit_verdict` in earlier talks; code
+calculates the proposed verdict from the findings). There is no `get_progress`: progress comes from the PM, in the app.
 
 ## Who decides what
 
@@ -138,6 +139,7 @@ to the subcontract, so this project sends them. The date to check against must b
 
 ## Open questions
 
+- Can the PM's approval release extra work whose change order is not signed, such as CO-07? Not decided.
 - Does the PM see the percentage claimed by the sub before entering theirs? Default: yes.
 - Does a missing or wrong lien waiver hold the whole payment? Default: yes.
 - Where to keep the PM's answers without a database? Default: in the browser, for the demo.
