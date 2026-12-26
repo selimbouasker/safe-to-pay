@@ -34,7 +34,9 @@ const ANSWERS: Record<string, unknown> = {
     line(2, "Rough wiring", "100000.00", "40000.00"),
     line(1, "Permits and mobilization", "20000.00", "20000.00"),
   ],
-  "/requisitions/20/change_order_items?": [line(6, "Relocate lighting panel", "8500.00", "0.00")],
+  "/requisitions/20/change_order_items?": [
+    { ...line(6, "Relocate lighting panel", "8500.00", "0.00"), change_order_package_id: 11 },
+  ],
 };
 
 describe("findBillingHistory", () => {
@@ -60,9 +62,9 @@ describe("findBillingHistory", () => {
 
   it("gives the amount billed so far for each part, extra work included", async () => {
     expect((await findBillingHistory("SC-101"))?.lines).toEqual([
-      { item: "1", description: "Permits and mobilization", billedToDate: 20_000 },
-      { item: "2", description: "Rough wiring", billedToDate: 40_000 },
-      { item: "6", description: "Relocate lighting panel", billedToDate: 0 },
+      { item: "1", description: "Permits and mobilization", billedToDate: 20_000, changeOrderId: null },
+      { item: "2", description: "Rough wiring", billedToDate: 40_000, changeOrderId: null },
+      { item: "6", description: "Relocate lighting panel", billedToDate: 0, changeOrderId: 11 },
     ]);
   });
 

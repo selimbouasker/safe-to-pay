@@ -5,6 +5,8 @@ import { readProcoreList } from "./list";
 import { findContractId } from "./subcontracts";
 
 export type ChangeOrder = {
+  /** Procore's own id, also found in the billing history. */
+  id: number;
   number: string;
   title: string;
   /** Price of the extra work in US dollars. */
@@ -21,6 +23,7 @@ export type ChangeOrder = {
 const changeOrderList = z.array(z.object({ id: z.number(), singleton_potential_change_order_id: z.number() }));
 
 const changeOrderDetail = z.object({
+  id: z.number(),
   number: z.string(),
   title: z.string(),
   description: z.string().nullish(),
@@ -47,6 +50,7 @@ export async function findChangeOrders(contractNumber: string): Promise<ChangeOr
 
 function toChangeOrder(order: z.infer<typeof changeOrderDetail>, contractId: number, pageId: number): ChangeOrder {
   return {
+    id: order.id,
     number: order.number,
     title: order.title,
     amount: order.grand_total,

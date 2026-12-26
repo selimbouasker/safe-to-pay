@@ -10,7 +10,7 @@ export type BillingHistory = {
   /** Money kept back so far, paid when the work is complete. */
   retainedToDate: number;
   /** Amount billed so far for each part of the work, before retainage. */
-  lines: { item: string; description: string; billedToDate: number }[];
+  lines: { item: string; description: string; billedToDate: number; changeOrderId: number | null }[];
   /** Approved invoices, oldest first. */
   invoices: { number: string; from: string; to: string; approved: number; source: string }[];
 };
@@ -37,6 +37,7 @@ const invoiceLines = z.array(
     position: z.number(),
     description_of_work: z.string(),
     total_completed_and_stored_to_date: amount,
+    change_order_package_id: z.number().nullish(),
   }),
 );
 
@@ -80,5 +81,6 @@ async function readLines(invoiceId: number): Promise<BillingHistory["lines"]> {
       item: String(line.position),
       description: line.description_of_work,
       billedToDate: line.total_completed_and_stored_to_date,
+      changeOrderId: line.change_order_package_id ?? null,
     }));
 }
