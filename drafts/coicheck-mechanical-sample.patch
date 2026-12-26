@@ -1,0 +1,44 @@
+diff --git a/scripts/make-samples.ts b/scripts/make-samples.ts
+index a22a602..c6dbf38 100644
+--- a/scripts/make-samples.ts
++++ b/scripts/make-samples.ts
+@@ -1,4 +1,4 @@
+-/** Draws the sample certificates and their thumbnails into public/samples. Run with `pnpm samples`. */
++/** Draws the sample certificates, the images the agent reads, and thumbnails into public/samples. Run with `pnpm samples`. */
+ import { writeFile } from "node:fs/promises";
+ import { drawCertificate } from "@/playground/drawCertificate";
+ import { imageToPdf } from "@/playground/imageToPdf";
+@@ -12,5 +12,6 @@ for (const sample of SAMPLES) {
+   const pdf =
+     sample.look === "clean" ? clean : await imageToPdf(encode(await renderPaper(clean, sample.look, 1980), "jpeg"));
+   await writeFile(new URL(`${sample.fileName}.pdf`, OUTPUT_DIR), pdf);
++  await writeFile(new URL(`${sample.fileName}.jpg`, OUTPUT_DIR), encode(await renderPaper(pdf, "clean", 1980), "jpeg"));
+   await writeFile(new URL(`${sample.fileName}.png`, OUTPUT_DIR), encode(await renderPaper(pdf, "clean", 660), "png"));
+ }
+diff --git a/scripts/samples.ts b/scripts/samples.ts
+index 0652606..8e3e3c6 100644
+--- a/scripts/samples.ts
++++ b/scripts/samples.ts
+@@ -69,4 +69,22 @@ export const SAMPLES: Sample[] = [
+       "Waiver of subrogation applies in favor of Cedar Ridge Builders Inc. as required by written contract.",
+     ],
+   },
++  {
++    fileName: "mechanical",
++    look: "scan",
++    certificateNumber: "26-12266",
++    issueDate: "08/21/2026",
++    insured: ["Quartz Peak Mechanical LLC", "960 Boiler Works Road", "Oakland, CA 94621"],
++    policies: [
++      generalLiability({ policyNumber: "CGL-6120-3387", effective: "08/15/2026", expiration: "08/15/2027" }),
++      autoLiability({ policyNumber: "BAP-4406-7291", effective: "08/15/2026", expiration: "08/15/2027" }),
++      umbrella({ policyNumber: "UMB-6120-9014", effective: "08/15/2026", expiration: "08/15/2027" }),
++      workersCompensation({ policyNumber: "WCP-5582-1130", effective: "08/15/2026", expiration: "08/15/2027" }),
++    ],
++    description: [
++      "Project: Alder Street Medical Offices, Building B. Heating, ventilation and air conditioning.",
++      "Cedar Ridge Builders Inc. is included as additional insured under General Liability for ongoing and completed operations.",
++      "Waiver of subrogation applies in favor of Cedar Ridge Builders Inc. as required by written contract.",
++    ],
++  },
+ ];
