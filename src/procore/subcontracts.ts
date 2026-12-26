@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { readProcore, setting } from "./client";
+import { amount, projectPage } from "./format";
 
 export type Subcontract = {
   number: string;
@@ -17,9 +18,6 @@ export type Subcontract = {
   source: string;
 };
 
-/** Procore sends amounts as text, such as "20000.0". */
-const amount = z.string().min(1).transform(Number).pipe(z.number());
-
 const contractList = z.array(z.object({ id: z.number(), number: z.string().nullable() }));
 
 const contractDetail = z.object({
@@ -36,16 +34,22 @@ const contractDetail = z.object({
 
 /** Finds a contract by the number written on it, such as SC-101. Returns null when there is none. */
 export async function findSubcontract(number: string): Promise<Subcontract | null> {
+  const id = await findContractId(number);
+  if (id === null) return null;
+  const project = setting("PROCORE_PROJECT_ID");
+  return toSubcontract(
+    contractDetail.parse(await readProcore(`/rest/v1.0/work_order_contracts/${id}?project_id=${project}`)),
+  );
+}
+
+/** Procore knows a contract by its own id, not by the number written on it. */
+export async function findContractId(number: string): Promise<number | null> {
   const project = setting("PROCORE_PROJECT_ID");
   // raccourci: reads the first 100 contracts of the project. Beyond that, follow the pages.
   const contracts = contractList.parse(
     await readProcore(`/rest/v1.0/work_order_contracts?project_id=${project}&per_page=100`),
   );
-  const match = contracts.find((contract) => contract.number === number);
-  if (!match) return null;
-  return toSubcontract(
-    contractDetail.parse(await readProcore(`/rest/v1.0/work_order_contracts/${match.id}?project_id=${project}`)),
-  );
+  return contracts.find((contract) => contract.number === number)?.id ?? null;
 }
 
 function toSubcontract(contract: z.infer<typeof contractDetail>): Subcontract {
@@ -60,12 +64,6 @@ function toSubcontract(contract: z.infer<typeof contractDetail>): Subcontract {
     lines: contract.line_items
       .toSorted((a, b) => a.position - b.position)
       .map((line) => ({ item: String(line.position), description: line.description, value: line.amount })),
-    source: contractPage(contract.id),
+    source: projectPage(`contracts/commitments/work_order_contracts/${contract.id}`),
   };
-}
-
-function contractPage(id: number): string {
-  const company = setting("PROCORE_COMPANY_ID");
-  const project = setting("PROCORE_PROJECT_ID");
-  return `https://sandbox.procore.com/webclients/host/companies/${company}/projects/${project}/tools/contracts/commitments/work_order_contracts/${id}`;
 }
