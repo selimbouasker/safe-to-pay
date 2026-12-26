@@ -122,9 +122,8 @@ Check the current AI SDK docs before writing: version 7 differs from older examp
 ## coicheck
 
 Separate project and repo: `selimbouasker/coi-check`. It reads a certificate and compares it with requirements.
-Today, `POST /api/extract` takes page images and returns the values read, without the comparison. To add there: a
-key-protected endpoint that takes page images and requirements, and returns the checks. Insurance requirements belong
-to the subcontract, so this project sends them. The date to check against must be sent too.
+`POST /api/check`, protected by a key, takes the page images, the requirements of the contract and the review date. It
+returns the checks. The certificates are in `demo/certificates/`, the requirements in `src/insurance/requirements.ts`.
 
 ## Drafts
 
@@ -134,7 +133,6 @@ to the subcontract, so this project sends them. The date to check against must b
 - `erp/`: read-only ERP interface and the demo records. Missing: lien waivers.
 - `payment/`: the rules that calculate what is safe to pay, the email, and their tests (12 passed in coi-check).
   Missing: progress from the PM, lien waivers.
-- `certificates/`: the three certificates of insurance.
 - `coicheck-mechanical-sample.patch`: how the `mechanical` certificate was drawn.
 
 ## Build order
