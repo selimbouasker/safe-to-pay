@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { REVIEW_DATE } from "@/demo";
+import { once } from "@/documents/once";
 import { REQUIREMENTS } from "./requirements";
 
 const answerSchema = z.object({
@@ -23,8 +24,13 @@ export type InsuranceCheck = z.infer<typeof answerSchema> & {
   file: string;
 };
 
+/** Checks the certificate of a contract. The same certificate is only checked once. */
+export function checkInsurance(contractNumber: string): Promise<InsuranceCheck | null> {
+  return once(`insurance ${contractNumber}`, () => askCoicheck(contractNumber));
+}
+
 /** Sends the certificate and the contract's requirements to coicheck. Returns null when the contract is unknown. */
-export async function checkInsurance(contractNumber: string): Promise<InsuranceCheck | null> {
+export async function askCoicheck(contractNumber: string): Promise<InsuranceCheck | null> {
   const requirements = Object.hasOwn(REQUIREMENTS, contractNumber) ? REQUIREMENTS[contractNumber] : undefined;
   if (!requirements) return null;
   const page = await readFile(path.join(process.cwd(), "demo/certificates", `${contractNumber}.jpg`));
