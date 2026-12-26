@@ -1,3 +1,4 @@
+import { usd } from "@/documents/usd";
 import type { PayApplication } from "./schema";
 
 /** Redoes the math of a pay application. Each problem is a mistake by the sub, or a page that was read wrong. */
@@ -23,8 +24,4 @@ export function checkTotals({ lines, summary }: PayApplication): string[] {
 
 function sum(amounts: number[]): number {
   return amounts.reduce((total, amount) => total + amount, 0);
-}
-
-function usd(amount: number): string {
-  return amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
