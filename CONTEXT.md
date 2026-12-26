@@ -21,7 +21,8 @@ questions: is the work really done, and is the extra work approved?
 3. The app shows a proposed verdict: **Approve**, **Approve in part** or **Hold**. Each finding links to its source,
    such as the signed change order.
 4. The PM enters the real progress of each billed contract line, then answers "Do you approve all the extra work?"
-   below the extra work found by the agent.
+   below the extra work found by the agent. If a change order is not signed, the app says so clearly. Its amount is on
+   hold in the proposed verdict, but the PM can still approve it.
 5. The verdict becomes final after the PM's answers. A person approves. Nothing is ever paid by the tool.
 6. If the amount is lower than requested, the email to the sub lists what to change and asks for a revised pay
    application, with a new conditional waiver for the new amount.
@@ -78,7 +79,7 @@ pay application and a new conditional waiver, both for $28,500.
 One fictional project, "Alder Street Medical Offices, Building B", in California. GC: Cedar Ridge Builders Inc.
 Period ends 2026-11-30, reviewed on 2026-12-04. The date is fixed so the demo never expires. Net is after 5% retainage.
 
-| Sub | Requested, net | Expected, if the PM confirms the claimed progress |
+| Sub | Requested, net | Proposed verdict, if the PM confirms the claimed progress |
 |---|---|---|
 | Harborline Electric | $39,900 | Approve in part: $28,500. $11,400 on hold, change order CO-07 is not signed |
 | Quartz Peak Mechanical | $60,230 | Approve. The extra roof steel is covered by signed CO-05 |
@@ -86,6 +87,7 @@ Period ends 2026-11-30, reviewed on 2026-12-04. The date is fixed so the demo ne
 | **Total** | **$134,330** | **$88,730 safe to pay, $45,600 on hold** |
 
 If the PM says rough wiring is 60% done and not 70%, Harborline drops to $19,000.
+If the PM approves the extra outlets although CO-07 is not signed, Harborline goes up to $39,900.
 
 ## Domain notes
 
@@ -139,7 +141,6 @@ to the subcontract, so this project sends them. The date to check against must b
 
 ## Open questions
 
-- Can the PM's approval release extra work whose change order is not signed, such as CO-07? Not decided.
 - Does the PM see the percentage claimed by the sub before entering theirs? Default: yes.
 - Does a missing or wrong lien waiver hold the whole payment? Default: yes.
 - Where to keep the PM's answers without a database? Default: in the browser, for the demo.
