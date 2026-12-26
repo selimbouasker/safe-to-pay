@@ -44,9 +44,10 @@ The pay application is a claim, not a source of truth.
 
 ## Tools of the agent
 
-Read only: `list_pay_apps`, `read_pay_app`, `get_subcontract`, `get_billing_history`, `find_change_orders`,
+Read only: `read_pay_app`, `get_subcontract`, `get_billing_history`, `find_change_orders`,
 `check_insurance`, `get_lien_waivers`. To finish: `submit_findings` (called `submit_verdict` in earlier talks; code
-calculates the proposed verdict from the findings). There is no `get_progress`: progress comes from the PM, in the app.
+calculates the proposed verdict from the findings). There is no `list_pay_apps`: code starts one agent per pay application, at
+the same time, so the text of one sub cannot influence another. There is no `get_progress`: progress comes from the PM, in the app.
 
 ## Who decides what
 
