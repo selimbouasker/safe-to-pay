@@ -65,6 +65,9 @@ Checked before a pay application can be accepted:
 2. The conditional waiver for this payment came with the pay application, and its amount is the net amount the sub
    requests. It is compared with the request, never with our result: the sub cannot know what we will approve.
 
+Code checks four things on each waiver: the company, the amount, the date it covers, and the signature. The PDFs are in
+`demo/lien-waivers/`, with the text of the California forms.
+
 If we approve less, the sub made no waiver mistake. We ask for a new conditional waiver because the amount changed.
 Example: Harborline sends a waiver for $39,900, which is correct. We approve $28,500, so the email asks for a revised
 pay application and a new conditional waiver, both for $28,500.
