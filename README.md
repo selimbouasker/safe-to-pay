@@ -116,6 +116,7 @@ pnpm typecheck
 
 - Three demo cases with one PDF layout. This is not a measure of accuracy.
 - Visitors cannot upload their own pay application.
+- The insurance check does not add the umbrella policy (extra insurance) to the main one. See [coicheck](https://github.com/selimbouasker/coi-check#limits).
 - 10 runs per visitor per day, 30 in total.
 
 ## Next steps
