@@ -22,7 +22,10 @@ export function useReviews() {
     update(() => ({ step: "running", trace: [] }));
     try {
       const response = await fetch(`/api/review?payApp=${id}`, { method: "POST" });
-      if (!response.ok || !response.body) throw new Error(`Status ${response.status}`);
+      if (!response.ok || !response.body) {
+        const { error } = (await response.json()) as { error: string };
+        return update(() => ({ step: "failed", message: error }));
+      }
       for await (const event of readEvents(response.body)) update((state) => applyEvent(state, event));
     } catch {
       update(() => FAILED);

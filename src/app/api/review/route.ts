@@ -1,6 +1,7 @@
 import { PAY_APPLICATIONS } from "@/demo";
 import type { ReviewEvent } from "@/review/events";
 import { reviewPayApplication } from "@/review/reviewPayApplication";
+import { refuseReview, usageCounter, visitorOf } from "@/usage/limit";
 
 export const maxDuration = 120;
 
@@ -9,6 +10,14 @@ export async function POST(request: Request): Promise<Response> {
   const payAppId = new URL(request.url).searchParams.get("payApp");
   if (!payAppId || !PAY_APPLICATIONS.some(({ id }) => id === payAppId)) {
     return Response.json({ error: "Unknown pay application." }, { status: 404 });
+  }
+  try {
+    const refusal = await refuseReview(visitorOf(request), new Date(), usageCounter());
+    if (refusal) return Response.json({ error: refusal }, { status: 429 });
+  } catch (error) {
+    // If the runs cannot be counted, they do not start: each one costs money.
+    console.error("The usage limit could not be checked", error);
+    return Response.json({ error: "The demo is not available right now. Try again later." }, { status: 503 });
   }
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
