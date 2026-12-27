@@ -44,9 +44,10 @@ The pay application is a claim, not a source of truth.
 
 ## Tools of the agent
 
-Read only: `list_pay_apps`, `read_pay_app`, `get_subcontract`, `get_billing_history`, `find_change_orders`,
+Read only: `read_pay_app`, `get_subcontract`, `get_billing_history`, `find_change_orders`,
 `check_insurance`, `get_lien_waivers`. To finish: `submit_findings` (called `submit_verdict` in earlier talks; code
-calculates the proposed verdict from the findings). There is no `get_progress`: progress comes from the PM, in the app.
+calculates the proposed verdict from the findings). There is no `list_pay_apps`: code starts one agent per pay application, at
+the same time, so the text of one sub cannot influence another. There is no `get_progress`: progress comes from the PM, in the app.
 
 ## Who decides what
 
@@ -64,6 +65,9 @@ Checked before a pay application can be accepted:
 1. The unconditional waiver for the last payment is on file and signed by the sub. Skip it on a first application.
 2. The conditional waiver for this payment came with the pay application, and its amount is the net amount the sub
    requests. It is compared with the request, never with our result: the sub cannot know what we will approve.
+
+Code checks four things on each waiver: the company, the amount, the date it covers, and the signature. The PDFs are in
+`public/demo/lien-waivers/`, with the text of the California forms.
 
 If we approve less, the sub made no waiver mistake. We ask for a new conditional waiver because the amount changed.
 Example: Harborline sends a waiver for $39,900, which is correct. We approve $28,500, so the email asks for a revised
@@ -107,8 +111,11 @@ If the PM approves the extra outlets although CO-07 is not signed, Harborline go
 ## Stack
 
 - TypeScript, Next.js, React, Zod, Vitest, pnpm.
-- Vercel AI SDK, `ToolLoopAgent`, with Claude (`claude-opus-5-6`). Reusable base for future agents.
-- ERP: fictional records behind one read-only interface. A real one, QuickBooks sandbox first choice, can come later.
+- Vercel AI SDK, `ToolLoopAgent`, with Claude (`claude-sonnet-5-6`). Reusable base for future agents.
+- Procore sandbox, read through its API: contracts, change orders and past billing. The agent only gets tools that read.
+- The November pay applications are PDFs from the subs, in `public/demo/pay-applications/`. Procore refuses a line for a change
+  order that is not approved, so the PDF is where a sub can claim one. Same content as the AIA G702S and G703S forms, in
+  our own layout.
 - Later, not in v1: Vercel Workflows, to pause for days and resume; a cron schedule; a database.
 
 Check the current AI SDK docs before writing: version 7 differs from older examples.
@@ -116,20 +123,8 @@ Check the current AI SDK docs before writing: version 7 differs from older examp
 ## coicheck
 
 Separate project and repo: `selimbouasker/coi-check`. It reads a certificate and compares it with requirements.
-Today, `POST /api/extract` takes page images and returns the values read, without the comparison. To add there: a
-key-protected endpoint that takes page images and requirements, and returns the checks. Insurance requirements belong
-to the subcontract, so this project sends them. The date to check against must be sent too.
-
-## Drafts
-
-`drafts/` was written inside coi-check, before the PM step and the lien waiver existed. Its imports (`@/rules`,
-`@/email`) point to coi-check, so it does not compile here. Reuse, then delete.
-
-- `erp/`: read-only ERP interface and the demo records. Missing: lien waivers.
-- `payment/`: the rules that calculate what is safe to pay, the email, and their tests (12 passed in coi-check).
-  Missing: progress from the PM, lien waivers.
-- `certificates/`: the three certificates of insurance.
-- `coicheck-mechanical-sample.patch`: how the `mechanical` certificate was drawn.
+`POST /api/check`, protected by a key, takes the page images, the requirements of the contract and the review date. It
+returns the checks. The certificates are in `public/demo/certificates/`, the requirements in `src/insurance/requirements.ts`.
 
 ## Build order
 
@@ -139,8 +134,9 @@ to the subcontract, so this project sends them. The date to check against must b
 4. Screens: the run with live steps, the PM's tasks, the verdict.
 5. Deployment, with a limit on usage.
 
-## Open questions
+## Decided on the way
 
-- Does the PM see the percentage claimed by the sub before entering theirs? Default: yes.
-- Does a missing or wrong lien waiver hold the whole payment? Default: yes.
-- Where to keep the PM's answers without a database? Default: in the browser, for the demo.
+- The PM sees the percentage claimed by the sub before entering theirs.
+- A missing or wrong lien waiver holds the whole payment.
+- The PM's answers stay in the page. They are lost when it is reloaded.
+- Before deployment: limit how many runs a visitor can start, because each run costs money.
