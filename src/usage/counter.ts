@@ -1,24 +1,24 @@
-import { z } from "zod";
+import { createClient } from "@redis/client";
 
 /** Adds one to the counter with this name, and returns its new value. */
 export type Count = (name: string) => Promise<number>;
 
 const TWO_DAYS = 172_800;
-const responseSchema = z.tuple([z.object({ result: z.number() }), z.object({ result: z.literal(1) })]);
 
 /** Online, the app runs on several servers, so the counters live in one shared Redis database. */
-export function redisCounter(url: string, token: string): Count {
+export function redisCounter(url: string): Count {
   return async (name) => {
-    const response = await fetch(`${url}/multi-exec`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+    // One short connection per count: a server that sleeps would lose an open one.
+    const client = createClient({ url, socket: { connectTimeout: 5000, socketTimeout: 5000, reconnectStrategy: false } });
+    client.on("error", (error) => console.error("Redis failed", error));
+    await client.connect();
+    try {
       // The names contain the day, so an old counter is useless and Redis deletes it.
-      body: JSON.stringify([["INCR", name], ["EXPIRE", name, TWO_DAYS]]),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw new Error(`The usage counter answered ${response.status}`);
-    const [{ result }] = responseSchema.parse(await response.json());
-    return result;
+      const [value] = await client.multi().incr(name).expire(name, TWO_DAYS).exec();
+      return Number(value);
+    } finally {
+      client.destroy();
+    }
   };
 }
 
