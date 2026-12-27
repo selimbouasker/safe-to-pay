@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Findings, Records } from "./settle";
-import { settle } from "./settle";
+import { NO_ANSWERS, settle } from "./settle";
 
 const contractLine = { isChangeOrder: false, storedMaterials: 0 };
 
@@ -175,5 +175,50 @@ describe("settle, problems that hold the whole payment", () => {
     const result = settle(RECORDS, { ...linkedTo("CO-09"), holds: [{ item: "12", reason: "Disputed" }] });
     expect(result).toMatchObject(HOLD);
     expect(result.problems).toEqual(["Item 12: Disputed"]);
+  });
+});
+
+describe("settle, with the answers of the PM", () => {
+  const pm = (percent: number, extraWorkApproved: boolean | null) => ({ progress: { "1": percent }, extraWorkApproved });
+
+  it("stays proposed until the PM has answered everything", () => {
+    const isFinal = (answers = NO_ANSWERS) => settle(RECORDS, linkedTo("CO-07"), answers).isFinal;
+    expect([isFinal(), isFinal(pm(90, null)), isFinal({ progress: {}, extraWorkApproved: true })]).toEqual([false, false, false]);
+    expect(isFinal(pm(90, true))).toBe(true);
+  });
+
+  it("pays only the part of the work that the PM sees", () => {
+    const result = settle(RECORDS, linkedTo("CO-09"), pm(80, true));
+    expect(result).toMatchObject({ verdict: "Approve in part", safeToPay: 30_400, onHold: 9_500 });
+    expect(result.lines[0]).toMatchObject({ safeAmount: 20_000, holdReason: "The project manager sees 80% done" });
+  });
+
+  it.each([
+    [50, 0],
+    [100, 30_000],
+  ])("at %i%% done, pays $%i: never below zero, never more than billed", (percent, safeAmount) => {
+    expect(settle(RECORDS, linkedTo("CO-09"), pm(percent, true)).lines[0]?.safeAmount).toBe(safeAmount);
+  });
+
+  it("pays unsigned extra work that the PM approves, and keeps the warning", () => {
+    const result = settle(RECORDS, linkedTo("CO-07"), pm(90, true));
+    expect(result).toMatchObject({ verdict: "Approve", safeToPay: 39_900 });
+    expect(result.lines[1]).toMatchObject({ holdReason: null, warning: "Change order CO-07 is not signed" });
+  });
+
+  it("holds signed extra work that the PM refuses", () => {
+    expect(settle(RECORDS, linkedTo("CO-09"), pm(90, false)).lines[1]?.holdReason).toBe(
+      "The project manager did not approve the extra work",
+    );
+  });
+
+  it("does not pay extra work without a change order, even if the PM approves", () => {
+    const result = settle(RECORDS, { changeOrderMatches: [], holds: [] }, pm(90, true));
+    expect(result.lines[1]?.holdReason).toBe("No change order found for this extra work");
+  });
+
+  it("does not release a payment held by the insurance", () => {
+    const records = { ...RECORDS, insurance: null };
+    expect(settle(records, linkedTo("CO-09"), pm(90, true))).toMatchObject({ verdict: "Hold", safeToPay: 0, isFinal: true });
   });
 });

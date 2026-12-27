@@ -14,6 +14,16 @@ export type Findings = {
   holds: { item: string; reason: string }[];
 };
 
+/** What the project manager (PM) saw on site. */
+export type PmAnswers = {
+  /** Real progress of each billed contract line, in percent, by item number. A missing item is not answered yet. */
+  progress: Record<string, number>;
+  /** Null until the PM answers "Do you approve all the extra work?" */
+  extraWorkApproved: boolean | null;
+};
+
+export const NO_ANSWERS: PmAnswers = { progress: {}, extraWorkApproved: null };
+
 export type Records = {
   payApplication: ReadPayApplication;
   subcontract: Subcontract;
@@ -28,9 +38,15 @@ export type SettledLine = {
   description: string;
   /** Billed this month, before retainage. */
   amount: number;
+  /** Part of the amount that is safe to pay. */
+  safeAmount: number;
   isExtraWork: boolean;
-  /** Null when the line is safe to pay. */
+  /** Progress claimed by the sub, in percent. */
+  claimedPercent: number;
+  /** Null when the whole line is safe to pay. */
   holdReason: string | null;
+  /** Something the PM must know, even when the line is paid. */
+  warning: string | null;
   /** Page of the contract or of the change order in Procore. Null when nothing was found. */
   source: string | null;
 };
@@ -44,17 +60,19 @@ export type Settlement = {
   lines: SettledLine[];
   /** Problems that hold the whole payment, such as an expired insurance. */
   problems: string[];
+  /** False while the PM still has something to answer. */
+  isFinal: boolean;
 };
 
 type Line = ReadPayApplication["lines"][number];
 
-/** Calculates the proposed verdict. Same records and findings, same answer: no AI here. */
-export function settle(records: Records, findings: Findings): Settlement {
+/** Calculates the verdict: proposed before the PM's answers, final after. Same input, same result: no AI here. */
+export function settle(records: Records, findings: Findings, answers: PmAnswers = NO_ANSWERS): Settlement {
   const lines = records.payApplication.lines
     .filter((line) => line.thisPeriod !== 0 || line.storedMaterials !== 0)
-    .map((line) => settleLine(line, records, findings));
+    .map((line) => settleLine(line, records, findings, answers));
   const requested = records.payApplication.summary.paymentDue;
-  const payable = sum(lines.filter((line) => !line.holdReason).map((line) => line.amount));
+  const payable = sum(lines.map((line) => line.safeAmount));
   const net = toCents(payable * (1 - records.subcontract.retainageRate));
 
   const problems = [...findProblems(records), ...findUnknownHolds(records, findings)];
@@ -62,27 +80,44 @@ export function settle(records: Records, findings: Findings): Settlement {
   const safeToPay = problems.length > 0 ? 0 : net;
   const onHold = toCents(requested - safeToPay);
   const verdict = safeToPay <= 0 ? "Hold" : onHold === 0 ? "Approve" : "Approve in part";
-  return { verdict, requested, safeToPay, onHold, lines, problems };
+  const isFinal = problems.length > 0 || lines.every((line) => isAnswered(line, answers));
+  return { verdict, requested, safeToPay, onHold, lines, problems, isFinal };
 }
 
-function settleLine(line: Line, records: Records, findings: Findings): SettledLine {
+function isAnswered(line: SettledLine, answers: PmAnswers): boolean {
+  return line.isExtraWork ? answers.extraWorkApproved !== null : answers.progress[line.item] !== undefined;
+}
+
+function settleLine(line: Line, records: Records, findings: Findings, answers: PmAnswers): SettledLine {
   const contractLine = records.subcontract.lines.find(
     (entry) => entry.item === line.item && sameText(entry.description, line.description),
   );
-  const { source, problem } = contractLine
-    ? { source: records.subcontract.source, problem: checkContractLine(line, contractLine.value, records) }
-    : checkExtraWork(line, records, findings);
+  const { source, problem, warning } = contractLine
+    ? { source: records.subcontract.source, problem: checkContractLine(line, contractLine.value, records), warning: null }
+    : checkExtraWork(line, records, findings, answers);
   // raccourci: stored materials are always held. To pay them, compare with the materials of the last invoice.
   const stored = line.storedMaterials !== 0 ? "Stored materials must be checked by hand" : null;
   const agentHold = findings.holds.find((hold) => hold.item === line.item)?.reason;
+  const hold = problem ?? stored ?? agentHold;
+  const progress = contractLine && answers.progress[line.item];
+  const done = hold || progress === undefined ? line.thisPeriod : earnedThisMonth(line, contractLine!.value, progress);
   return {
     item: line.item,
     description: line.description,
     amount: line.thisPeriod,
+    safeAmount: hold ? 0 : done,
     isExtraWork: !contractLine,
-    holdReason: problem ?? stored ?? agentHold ?? null,
+    claimedPercent: Math.round(((line.billedBefore + line.thisPeriod) / (contractLine?.value ?? line.scheduledValue)) * 100),
+    holdReason: hold ?? (done < line.thisPeriod ? `The project manager sees ${progress}% done` : null),
+    warning,
     source,
   };
+}
+
+/** Example: 60% of $100,000 is done and $40,000 was already billed, so $20,000 can be paid. */
+function earnedThisMonth(line: Line, price: number, percent: number): number {
+  const earned = toCents((price * percent) / 100) - line.billedBefore;
+  return Math.min(Math.max(earned, 0), line.thisPeriod);
 }
 
 function checkContractLine(line: Line, price: number, { billing }: Records): string | null {
@@ -90,24 +125,29 @@ function checkContractLine(line: Line, price: number, { billing }: Records): str
   return checkPrevious(line, billed?.billedToDate ?? 0) ?? checkPrice(line.billedBefore + line.thisPeriod, price);
 }
 
-/** Work outside the contract must be covered by a signed change order. */
-function checkExtraWork(line: Line, records: Records, findings: Findings): { source: string | null; problem: string | null } {
+type ExtraWorkCheck = { source: string | null; problem: string | null; warning: string | null };
+
+/** Work outside the contract needs a change order: signed, or approved by the PM after a warning. */
+function checkExtraWork(line: Line, records: Records, findings: Findings, answers: PmAnswers): ExtraWorkCheck {
   const matches = findings.changeOrderMatches;
   const number = matches.find((match) => match.item === line.item)?.changeOrderNumber;
   const order = records.changeOrders.find((entry) => entry.number === number);
-  if (!order) return { source: null, problem: "No change order found for this extra work" };
-  if (!order.signed) return { source: order.source, problem: `Change order ${order.number} is not signed` };
+  if (!order) return { source: null, problem: "No change order found for this extra work", warning: null };
 
   // Two lines can point to the same change order: together, they must fit in it.
   const items = matches.filter((match) => match.changeOrderNumber === number).map((match) => match.item);
   const sameOrder = records.payApplication.lines.filter((entry) => items.includes(entry.item));
   const billed = records.billing.lines.filter((entry) => entry.changeOrderId === order.id);
+  const unsigned = order.signed ? null : `Change order ${order.number} is not signed`;
   return {
     source: order.source,
     problem:
       checkOrderPrice(line, order) ??
       checkPrevious(line, sum(billed.map((entry) => entry.billedToDate))) ??
-      checkPrice(sum(sameOrder.map((entry) => entry.billedBefore + entry.thisPeriod)), order.amount),
+      checkPrice(sum(sameOrder.map((entry) => entry.billedBefore + entry.thisPeriod)), order.amount) ??
+      (answers.extraWorkApproved === false ? "The project manager did not approve the extra work" : null) ??
+      (answers.extraWorkApproved ? null : unsigned),
+    warning: unsigned,
   };
 }
 
