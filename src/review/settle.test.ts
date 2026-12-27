@@ -100,18 +100,18 @@ describe("settle, line by line", () => {
 
   it("holds a line billed above its contract price", () => {
     const records = withApplication({ lines: [{ ...WIRING, thisPeriod: 40_001 }] });
-    expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toMatch(/^Billed \$100,001\.00/);
+    expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toMatch(/^Billed \$100,001/);
   });
 
   it("uses the price of the contract, not the one written by the sub", () => {
     const records = withApplication({ lines: [{ ...WIRING, scheduledValue: 200_000, thisPeriod: 40_001 }] });
-    expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toMatch(/^Billed \$100,001\.00/);
+    expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toMatch(/^Billed \$100,001/);
   });
 
   it("holds a line whose previous billing differs from Procore", () => {
     const records = withApplication({ lines: [{ ...WIRING, billedBefore: 50_000 }] });
     expect(settle(records, linkedTo("CO-07")).lines[0]?.holdReason).toBe(
-      "Previous billing is $50,000.00 here, $60,000.00 in Procore",
+      "Previous billing is $50,000 here, $60,000 in Procore",
     );
   });
 
@@ -124,14 +124,14 @@ describe("settle, line by line", () => {
     const row = { item: "6", description: "Extra outlets", billedToDate: 6_000, changeOrderId: 9 };
     const billing = { ...RECORDS.billing, lines: [...RECORDS.billing.lines, row, { ...row, item: "7" }] };
     expect(settle({ ...RECORDS, billing }, linkedTo("CO-09")).lines[1]?.holdReason).toBe(
-      "Previous billing is $0.00 here, $12,000.00 in Procore",
+      "Previous billing is $0 here, $12,000 in Procore",
     );
   });
 
   it("holds extra work linked to a change order with another price", () => {
     const records = withApplication({ lines: [WIRING, { ...OUTLETS, scheduledValue: 9_000, thisPeriod: 9_000 }] });
     expect(settle(records, linkedTo("CO-09")).lines[1]?.holdReason).toBe(
-      "The price is $9,000.00 here, $12,000.00 on change order CO-09",
+      "The price is $9,000 here, $12,000 on change order CO-09",
     );
   });
 

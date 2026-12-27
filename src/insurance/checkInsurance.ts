@@ -33,7 +33,7 @@ export function checkInsurance(contractNumber: string): Promise<InsuranceCheck |
 export async function askCoicheck(contractNumber: string): Promise<InsuranceCheck | null> {
   const requirements = Object.hasOwn(REQUIREMENTS, contractNumber) ? REQUIREMENTS[contractNumber] : undefined;
   if (!requirements) return null;
-  const page = await readFile(path.join(process.cwd(), "demo/certificates", `${contractNumber}.jpg`));
+  const page = await readFile(path.join(process.cwd(), "public/demo/certificates", `${contractNumber}.jpg`));
   const body = new FormData();
   body.append("page", new Blob([new Uint8Array(page)], { type: "image/jpeg" }), "page.jpg");
   body.append("requirements", JSON.stringify(requirements));
