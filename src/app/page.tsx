@@ -1,11 +1,24 @@
-export default function Home() {
+import { Logo } from "@/ui/Logo";
+import { PayRun } from "@/ui/PayRun";
+
+export default function HomePage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Safe to pay?</h1>
-      <p className="mt-3 text-muted">Check subcontractors&apos; pay applications before paying them.</p>
-      <p className="mt-10 border-t border-line pt-4 text-sm text-muted">
-        Unofficial prototype. All companies, contracts and amounts are fictional.
-      </p>
-    </main>
+    <div className="hatched min-h-screen">
+      <div className="mx-auto flex min-h-screen max-w-6xl flex-col border-line bg-white xl:border-x">
+        <header className="crossed flex items-center justify-between gap-6 border-b border-line px-5 py-5 sm:px-10">
+          <Logo />
+          <span className="text-sm text-muted">Unofficial prototype</span>
+        </header>
+        <main className="flex-1">
+          <PayRun />
+        </main>
+        <footer className="crossed-top border-t border-line px-5 py-6 text-sm text-muted sm:px-10">
+          <p className="max-w-prose">
+            All companies, contracts and amounts are fictional. This tool proposes, a person approves. It never pays
+            anyone and sends no email.
+          </p>
+        </footer>
+      </div>
+    </div>
   );
 }

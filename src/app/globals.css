@@ -8,9 +8,70 @@
   --color-line: #dde3e0;
   --color-mist: #f3f7f4;
   --color-green: #17cf60;
+
+  --color-met: #0b7a3b;
+  --color-warning: #a15c00;
+  --color-problem: #c2321f;
+
+  --animate-reveal: reveal 0.35s ease-out both;
+
+  @keyframes reveal {
+    from { opacity: 0; }
+  }
 }
 
 body {
   background: white;
   color: var(--color-ink);
+}
+
+/* Drafting lines: hatched margins, and a small cross where two lines meet. */
+.hatched {
+  background: repeating-linear-gradient(135deg, var(--color-line) 0 1px, transparent 1px 7px);
+}
+
+.crossed,
+.crossed-top {
+  position: relative;
+}
+
+@media (min-width: 80rem) {
+  .crossed::before,
+  .crossed::after,
+  .crossed-top::before,
+  .crossed-top::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    width: 11px;
+    height: 11px;
+    background:
+      linear-gradient(var(--color-muted) 0 0) center / 1px 100% no-repeat,
+      linear-gradient(var(--color-muted) 0 0) center / 100% 1px no-repeat;
+  }
+  .crossed-top::before,
+  .crossed-top::after {
+    top: -6px;
+    bottom: auto;
+  }
+  .crossed::before,
+  .crossed-top::before {
+    left: -6px;
+  }
+  .crossed::after,
+  .crossed-top::after {
+    right: -6px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-met);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
