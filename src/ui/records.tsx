@@ -17,6 +17,7 @@ export function ChangeOrderCard({ order, label }: { order: ChangeOrder; label: s
 }
 
 export function SignedStatus({ order }: { order: ChangeOrder }) {
+  if (order.refusedAs) return <p className="text-sm font-medium text-problem">✕ Marked "{order.refusedAs}" in Procore</p>;
   return order.signed ? (
     <p className="text-sm font-medium text-met">✓ Signed{order.signedOn && ` on ${order.signedOn}`}</p>
   ) : (

@@ -104,7 +104,7 @@ function ExtraWork({ line, records, findings }: { line: SettledLine } & Pick<Pro
           </div>
           <p>{match?.reason}</p>
           <SignedStatus order={order} />
-          {!order.signed && <p>If you say yes, you pay it without a signature.</p>}
+          {!order.signed && !order.refusedAs && <p>If you say yes, you pay it without a signature.</p>}
         </div>
       ) : (
         <p className="mt-1 text-sm font-medium text-problem">
