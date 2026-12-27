@@ -11,17 +11,17 @@ async function review(times: number, visitor: string, count: Count, now = TODAY)
   return answer;
 }
 
-test("a visitor gets 5 runs of 3 reviews a day", async () => {
+test("a visitor gets 10 runs of 3 reviews a day", async () => {
   const count = memoryCounter();
-  expect(await review(15, "a", count)).toBeNull();
-  expect(await review(1, "a", count)).toContain("your 5 runs");
+  expect(await review(30, "a", count)).toBeNull();
+  expect(await review(1, "a", count)).toContain("your 10 runs");
   expect(await review(1, "b", count)).toBeNull();
   expect(await review(1, "a", count, TOMORROW)).toBeNull();
 });
 
-test("everyone together gets 100 runs a day", async () => {
+test("everyone together gets 30 runs a day", async () => {
   const count = memoryCounter();
-  for (let visitor = 0; visitor < 20; visitor++) expect(await review(15, `v${visitor}`, count)).toBeNull();
+  for (let visitor = 0; visitor < 3; visitor++) expect(await review(30, `v${visitor}`, count)).toBeNull();
   expect(await review(1, "late", count)).toContain("limit for today");
 });
 

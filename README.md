@@ -83,7 +83,7 @@ shows them itself, so a visitor needs no Procore account.
 - The three pay applications share one layout. Other layouts are not tested yet.
 - The three cases are a demo, not a measure of accuracy.
 - The visitor cannot upload a pay application.
-- 5 runs per visitor per day, 100 in total.
+- 10 runs per visitor per day, 30 in total.
 
 ## Run it
 
