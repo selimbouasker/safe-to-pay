@@ -31,10 +31,10 @@ export function usageCounter(): Count {
 }
 
 function chooseCounter(): Count {
-  const { KV_REST_API_URL, KV_REST_API_TOKEN, VERCEL } = process.env;
-  if (KV_REST_API_URL && KV_REST_API_TOKEN) return redisCounter(KV_REST_API_URL, KV_REST_API_TOKEN);
+  const { REDIS_URL, VERCEL } = process.env;
+  if (REDIS_URL) return redisCounter(REDIS_URL);
   // Without a shared counter there is no real limit, so nothing runs online.
-  if (VERCEL) throw new Error("KV_REST_API_URL and KV_REST_API_TOKEN are missing");
+  if (VERCEL) throw new Error("REDIS_URL is missing");
   return memoryCounter();
 }
 

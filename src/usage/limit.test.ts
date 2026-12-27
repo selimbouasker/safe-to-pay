@@ -1,5 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
-import { type Count, memoryCounter, redisCounter } from "./counter";
+import { expect, test } from "vitest";
+import { type Count, memoryCounter } from "./counter";
 import { refuseReview } from "./limit";
 
 const TODAY = new Date("2026-12-26T10:00:00Z");
@@ -10,8 +10,6 @@ async function review(times: number, visitor: string, count: Count, now = TODAY)
   for (let i = 0; i < times; i++) answer = await refuseReview(visitor, now, count);
   return answer;
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 test("a visitor gets 5 runs of 3 reviews a day", async () => {
   const count = memoryCounter();
@@ -37,16 +35,4 @@ test("the address of the visitor is never stored", async () => {
   const names: string[] = [];
   await refuseReview("203.0.113.7", TODAY, async (name) => names.push(name));
   expect(names.join()).not.toContain("203.0.113.7");
-});
-
-test("the shared counter reads the answer of Redis", async () => {
-  vi.stubGlobal("fetch", async () => Response.json([{ result: 4 }, { result: 1 }]));
-  expect(await redisCounter("https://redis.test", "token")("x")).toBe(4);
-});
-
-test("the shared counter fails when Redis refuses", async () => {
-  vi.stubGlobal("fetch", async () => Response.json([{ error: "ERR" }, { result: 0 }]));
-  await expect(redisCounter("https://redis.test", "token")("x")).rejects.toThrow();
-  vi.stubGlobal("fetch", async () => Response.json({ error: "no" }, { status: 401 }));
-  await expect(redisCounter("https://redis.test", "token")("x")).rejects.toThrow("401");
 });

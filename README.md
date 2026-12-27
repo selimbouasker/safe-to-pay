@@ -95,5 +95,5 @@ pnpm test
 pnpm typecheck
 ```
 
-It needs an Anthropic key, a Procore sandbox with the demo project, and coicheck running. The two `KV_REST_API`
-lines are only needed online.
+It needs an Anthropic key, a Procore sandbox with the demo project, and coicheck running. `REDIS_URL` is
+only needed online.
