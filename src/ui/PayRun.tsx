@@ -6,6 +6,7 @@ import { NO_ANSWERS, type PmAnswers, type Settlement, settle } from "@/review/se
 import { LiveSteps } from "./LiveSteps";
 import { PayAppRow } from "./PayAppRow";
 import { ReviewPanel } from "./ReviewPanel";
+import { SourceLink } from "./SourceLink";
 import { Totals } from "./Totals";
 import { useReviews } from "./useReviews";
 
@@ -41,7 +42,8 @@ export function PayRun() {
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted">
           Three subcontractors ask to be paid for November 2026 on {PROJECT}. An agent checks each request against the
-          contract, past billing, change orders, insurance and lien waivers.
+          contract, past billing, change orders, insurance and lien waivers. The insurance is checked by{" "}
+          <SourceLink href="https://coicheck.vercel.app">coicheck</SourceLink>, my other tool.
         </p>
         <button
           type="button"

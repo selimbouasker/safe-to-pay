@@ -4,6 +4,8 @@ An AI agent that checks what subcontractors ask to be paid, before a general con
 
 **[Try the live demo](https://safe-to-pay.vercel.app)**
 
+The insurance is checked by [coicheck](https://coicheck.vercel.app), my other tool ([code](https://github.com/selimbouasker/coi-check)).
+
 ![The verdict on three pay applications, with the questions for the project manager](docs/screenshot.png)
 
 Unofficial prototype. All companies, contracts and amounts are fictional.
