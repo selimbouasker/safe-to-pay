@@ -117,3 +117,9 @@ pnpm typecheck
 - Three demo cases with one PDF layout. This is not a measure of accuracy.
 - Visitors cannot upload their own pay application.
 - 10 runs per visitor per day, 30 in total.
+
+## Next steps
+
+- **Measure the agent.** Run it on 50 made-up pay apps with traps, such as two similar change orders or a wrong price, and count how often it links the right one.
+- **Accept any pay app.** Let users upload their own PDF, with any layout.
+- **Save the decisions.** Keep who approved what, and when. Today, the answers are lost when the page reloads.
