@@ -40,12 +40,12 @@ describe("checkTotals", () => {
 
   it("reports a payment that does not follow from the lines above it", () => {
     expect(checkTotals(withSummary({ paymentDue: 41_900 }))).toEqual([
-      "Payment due: the document says $41,900.00, the math gives $39,900.00",
+      "Payment due: the document says $41,900, the math gives $39,900",
     ]);
   });
 
   it("reports completed work that does not match the detail", () => {
-    expect(checkTotals(withSummary({ completedToDate: 90_000 }))[0]).toMatch(/^Completed to date: .*\$82,000\.00$/);
+    expect(checkTotals(withSummary({ completedToDate: 90_000 }))[0]).toMatch(/^Completed to date: .*\$82,000$/);
   });
 
   it("counts stored materials as completed", () => {

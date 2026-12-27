@@ -31,6 +31,7 @@ describe("findSubcontract", () => {
     expect(await findSubcontract("SC-101")).toMatchObject({
       number: "SC-101",
       subcontractor: "Harborline Electric LLC",
+      project: "Alder Street Medical Offices, Building B",
       signed: true,
       total: 120_000,
       retainageRate: 0.05,

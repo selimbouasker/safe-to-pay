@@ -3,7 +3,7 @@ import path from "node:path";
 import { readPdf } from "@/documents/readPdf";
 import { type LienWaiver, lienWaiverSchema } from "./schema";
 
-const FOLDER = path.join(process.cwd(), "demo/lien-waivers");
+const FOLDER = path.join(process.cwd(), "public/demo/lien-waivers");
 
 /** Reads the waivers sent with a pay application. Returns an empty list when there are none. */
 export async function readLienWaivers(payAppId: string): Promise<(LienWaiver & { file: string })[]> {

@@ -46,7 +46,7 @@ describe("checkWaivers", () => {
   });
 
   it.each([
-    ["another amount", { amount: 28_500 }, "is for $28,500.00, not $39,900.00"],
+    ["another amount", { amount: 28_500 }, "is for $28,500, not $39,900"],
     ["an earlier date", { throughDate: "2026-10-31" }, "covers the work until 2026-10-31, not 2026-11-30"],
     ["no signature", { signedOn: null }, "is not signed"],
     ["another company", { claimant: "Tall Pine Roofing LLC" }, "is from Tall Pine Roofing LLC, not Harborline Electric LLC"],

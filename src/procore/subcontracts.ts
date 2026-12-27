@@ -55,7 +55,8 @@ function toSubcontract(contract: z.infer<typeof contractDetail>): Subcontract {
     number: contract.number,
     trade: contract.title,
     subcontractor: contract.vendor.company,
-    project: contract.project.name,
+    // Procore puts the project number first: "1234 - Alder Street".
+    project: contract.project.name.replace(/^\d+ - /, ""),
     signed: contract.executed,
     total: contract.grand_total,
     retainageRate: contract.retainage_percent / 100,

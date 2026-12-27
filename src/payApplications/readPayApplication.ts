@@ -4,7 +4,7 @@ import { readPdf } from "@/documents/readPdf";
 import { checkTotals } from "./checkTotals";
 import { type PayApplication, payApplicationSchema } from "./schema";
 
-const FOLDER = path.join(process.cwd(), "demo/pay-applications");
+const FOLDER = path.join(process.cwd(), "public/demo/pay-applications");
 
 export type ReadPayApplication = PayApplication & {
   /** Totals that do not add up. */
