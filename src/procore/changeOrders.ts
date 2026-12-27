@@ -14,6 +14,8 @@ export type ChangeOrder = {
   /** True only when Procore says both approved and executed (signed by both parties). */
   signed: boolean;
   signedOn: string | null;
+  /** The Procore status when it is closed without approval, such as "rejected". Nobody can pay it, not even after a yes. */
+  refusedAs: string | null;
   /** What people wrote about it. A go-ahead here is not a signature. */
   notes: string;
   /** Page of the change order in Procore. */
@@ -48,6 +50,12 @@ export async function findChangeOrders(contractNumber: string): Promise<ChangeOr
   return orders.toSorted((a, b) => a.number.localeCompare(b.number));
 }
 
+/** Lists what is allowed, so a status we do not know is refused. */
+function isOpen(status: string): boolean {
+  if (status.includes("not_proceeding")) return false;
+  return status === "approved" || status === "draft" || status.startsWith("pending");
+}
+
 function toChangeOrder(order: z.infer<typeof changeOrderDetail>, contractId: number, pageId: number): ChangeOrder {
   return {
     id: order.id,
@@ -56,6 +64,7 @@ function toChangeOrder(order: z.infer<typeof changeOrderDetail>, contractId: num
     amount: order.grand_total,
     signed: order.status === "approved" && order.executed,
     signedOn: order.signed_change_order_received_date ?? null,
+    refusedAs: isOpen(order.status) ? null : order.status.replaceAll("_", " "),
     notes: order.description ?? "",
     source: projectPage(
       `contracts/commitments/work_order_contracts/${contractId}/change_orders/commitment-change-orders/${pageId}`,

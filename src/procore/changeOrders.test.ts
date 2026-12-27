@@ -56,6 +56,20 @@ describe("findChangeOrders", () => {
     expect(await findChangeOrders("SC-101")).toMatchObject([{ signed: false }]);
   });
 
+  it.each([
+    ["pending", null],
+    ["draft", null],
+    ["approved", null],
+    ["rejected", "rejected"],
+    ["void", "void"],
+    ["pending_not_proceeding", "pending not proceeding"],
+    ["something_new", "something new"],
+  ])("knows if a change order with the status %s was refused", async (status, refusedAs) => {
+    const order = { ...UNSIGNED, status };
+    procoreHas(order);
+    expect(await findChangeOrders("SC-101")).toMatchObject([{ refusedAs }]);
+  });
+
   it("gives a link to the change order", async () => {
     const orders = await findChangeOrders("SC-101");
     expect(orders?.[0]?.source).toMatch(/\/work_order_contracts\/1\/change_orders\/commitment-change-orders\/110$/);

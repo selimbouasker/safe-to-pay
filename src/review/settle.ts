@@ -142,6 +142,7 @@ function checkExtraWork(line: Line, records: Records, findings: Findings, answer
   return {
     source: order.source,
     problem:
+      (order.refusedAs ? `Change order ${order.number} is marked "${order.refusedAs}" in Procore` : null) ??
       checkOrderPrice(line, order) ??
       checkPrevious(line, sum(billed.map((entry) => entry.billedToDate))) ??
       checkPrice(sum(sameOrder.map((entry) => entry.billedBefore + entry.thisPeriod)), order.amount) ??

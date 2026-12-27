@@ -49,8 +49,8 @@ const RECORDS: Records = {
     invoices: [{ number: "SC-101-02", from: "2026-10-01", to: "2026-10-31", approved: 23_750, source: "https://procore.test/invoice" }],
   },
   changeOrders: [
-    { id: 7, number: "CO-07", title: "20 duplex receptacles", amount: 12_000, signed: false, signedOn: null, notes: "", source: "https://procore.test/co-07" },
-    { id: 9, number: "CO-09", title: "20 duplex receptacles", amount: 12_000, signed: true, signedOn: "2026-11-10", notes: "", source: "https://procore.test/co-09" },
+    { id: 7, number: "CO-07", title: "20 duplex receptacles", amount: 12_000, signed: false, signedOn: null, refusedAs: null, notes: "", source: "https://procore.test/co-07" },
+    { id: 9, number: "CO-09", title: "20 duplex receptacles", amount: 12_000, signed: true, signedOn: "2026-11-10", refusedAs: null, notes: "", source: "https://procore.test/co-09" },
   ],
   insurance: { insuredName: "Harborline Electric LLC", insured: true, checks: [], file: "SC-101.pdf" },
   waivers: [
@@ -204,6 +204,13 @@ describe("settle, with the answers of the PM", () => {
     const result = settle(RECORDS, linkedTo("CO-07"), pm(90, true));
     expect(result).toMatchObject({ verdict: "Approve", safeToPay: 39_900 });
     expect(result.lines[1]).toMatchObject({ holdReason: null, warning: "Change order CO-07 is not signed" });
+  });
+
+  it("never pays on a change order that was refused, even if the PM approves", () => {
+    const changeOrders = RECORDS.changeOrders.map((order) => ({ ...order, refusedAs: "rejected" }));
+    const result = settle({ ...RECORDS, changeOrders }, linkedTo("CO-07"), pm(90, true));
+    expect(result).toMatchObject({ verdict: "Approve in part", safeToPay: 28_500 });
+    expect(result.lines[1]?.holdReason).toBe('Change order CO-07 is marked "rejected" in Procore');
   });
 
   it("holds signed extra work that the PM refuses", () => {
