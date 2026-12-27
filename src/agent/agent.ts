@@ -43,7 +43,7 @@ const tools = {
 export type ToolOutputs = { [Name in keyof typeof tools]: InferToolOutput<(typeof tools)[Name]> };
 
 export const agent = new ToolLoopAgent({
-  model: anthropic("claude-opus-5-6"),
+  model: anthropic("claude-sonnet-5-6"),
   instructions: INSTRUCTIONS,
   tools,
   stopWhen: [hasToolCall("submit_findings"), isStepCount(MAX_STEPS)],

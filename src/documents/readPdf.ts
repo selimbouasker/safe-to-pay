@@ -17,7 +17,7 @@ export async function readPdf<T>(file: string, schema: z.ZodType<T>): Promise<T>
 
 async function askClaude<T>(pdf: Buffer, schema: z.ZodType<T>): Promise<T> {
   const { output } = await generateText({
-    model: anthropic("claude-opus-5-6"),
+    model: anthropic("claude-sonnet-5-6"),
     instructions: INSTRUCTIONS,
     output: Output.object({ schema }),
     messages: [

@@ -111,7 +111,7 @@ If the PM approves the extra outlets although CO-07 is not signed, Harborline go
 ## Stack
 
 - TypeScript, Next.js, React, Zod, Vitest, pnpm.
-- Vercel AI SDK, `ToolLoopAgent`, with Claude (`claude-opus-5-6`). Reusable base for future agents.
+- Vercel AI SDK, `ToolLoopAgent`, with Claude (`claude-sonnet-5-6`). Reusable base for future agents.
 - Procore sandbox, read through its API: contracts, change orders and past billing. The agent only gets tools that read.
 - The November pay applications are PDFs from the subs, in `public/demo/pay-applications/`. Procore refuses a line for a change
   order that is not approved, so the PDF is where a sub can claim one. Same content as the AIA G702S and G703S forms, in
