@@ -1,6 +1,6 @@
 import { usd } from "@/documents/usd";
 import type { Settlement } from "@/review/settle";
-import { toolLabel } from "./toolLabels";
+import { TOOL_LABELS } from "./toolLabels";
 import type { ReviewState } from "./useReviews";
 import { VERDICT_COLOR } from "./verdictColor";
 
@@ -42,6 +42,6 @@ export function PayAppRow({ subcontractor, trade, state, settlement, isSelected,
 function describe(state: ReviewState): string {
   if (state.step === "failed") return "Stopped";
   if (state.step !== "running") return "Not checked yet";
-  const current = Object.entries(state.tools).findLast(([, status]) => status === "running");
-  return current ? toolLabel(current[0]) : "Thinking";
+  const current = state.trace.at(-1)?.findLast((call) => !call.result);
+  return current ? (TOOL_LABELS[current.name] ?? current.name) : "Claude is thinking";
 }

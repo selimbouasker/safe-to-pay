@@ -8,7 +8,3 @@ export const TOOL_LABELS: Record<string, string> = {
   check_insurance: "Check the insurance certificate",
   submit_findings: "Submit the findings",
 };
-
-export function toolLabel(name: string): string {
-  return TOOL_LABELS[name] ?? name;
-}

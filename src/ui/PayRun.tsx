@@ -74,6 +74,7 @@ export function PayRun() {
             <ReviewPanel
               key={selectedId}
               review={selected.review}
+              trace={selected.trace}
               settlement={settlement}
               answers={answersOf(selectedId)}
               onAnswer={(next) => setAnswers((all) => ({ ...all, [selectedId]: next }))}

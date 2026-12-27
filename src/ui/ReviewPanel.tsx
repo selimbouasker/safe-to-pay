@@ -4,18 +4,21 @@ import type { Review } from "@/review/events";
 import type { PmAnswers, SettledLine, Settlement } from "@/review/settle";
 import { EmailDraft } from "./EmailDraft";
 import { Evidence } from "./Evidence";
+import { AgentTrace } from "./AgentTrace";
 import { PmQuestions } from "./PmQuestions";
+import type { Trace } from "./trace";
 import { VERDICT_COLOR } from "./verdictColor";
 
 type Props = {
   review: Review;
+  trace: Trace;
   settlement: Settlement;
   answers: PmAnswers;
   onAnswer: (answers: PmAnswers) => void;
 };
 
 /** The result of one review: verdict, reasons, questions for the project manager, email. */
-export function ReviewPanel({ review: { records, findings }, settlement, answers, onAnswer }: Props) {
+export function ReviewPanel({ review: { records, findings }, trace, settlement, answers, onAnswer }: Props) {
   const { verdict, safeToPay, requested, onHold, problems, lines, isFinal } = settlement;
   const held = lines.filter((line) => line.holdReason);
   const email =
@@ -60,6 +63,11 @@ export function ReviewPanel({ review: { records, findings }, settlement, answers
       {held.length > 0 && <HeldLines lines={held} />}
       {email && <EmailDraft email={email} />}
       <Evidence records={records} />
+      <details className="mt-8">
+        <summary className="cursor-pointer text-xl tracking-[-0.03em]">What the agent did, turn by turn</summary>
+        <AgentTrace trace={trace} />
+        <p className="mt-4 text-sm text-muted">Then code took all the records and calculated the verdict, without AI.</p>
+      </details>
     </div>
   );
 }

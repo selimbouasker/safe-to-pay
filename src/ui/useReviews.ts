@@ -1,12 +1,11 @@
 import { useState } from "react";
 import type { Review, ReviewEvent } from "@/review/events";
-
-export type ToolStatus = Extract<ReviewEvent, { type: "tool" }>["status"];
+import { addToTrace, type Trace } from "./trace";
 
 export type ReviewState =
   | { step: "waiting" }
-  | { step: "running"; tools: Record<string, ToolStatus> }
-  | { step: "done"; review: Review }
+  | { step: "running"; trace: Trace }
+  | { step: "done"; review: Review; trace: Trace }
   | { step: "failed"; message: string };
 
 const WAITING: ReviewState = { step: "waiting" };
@@ -20,7 +19,7 @@ export function useReviews() {
     const update = (change: (state: ReviewState) => ReviewState) =>
       setStates((all) => ({ ...all, [id]: change(all[id] ?? WAITING) }));
 
-    update(() => ({ step: "running", tools: {} }));
+    update(() => ({ step: "running", trace: [] }));
     try {
       const response = await fetch(`/api/review?payApp=${id}`, { method: "POST" });
       if (!response.ok || !response.body) throw new Error(`Status ${response.status}`);
@@ -36,10 +35,10 @@ export function useReviews() {
 }
 
 function applyEvent(state: ReviewState, event: ReviewEvent): ReviewState {
-  if (event.type === "review") return { step: "done", review: event.review };
+  const trace = state.step === "running" ? state.trace : [];
+  if (event.type === "review") return { step: "done", review: event.review, trace };
   if (event.type === "error") return { step: "failed", message: event.message };
-  const tools = state.step === "running" ? state.tools : {};
-  return { step: "running", tools: { ...tools, [event.name]: event.status } };
+  return { step: "running", trace: addToTrace(trace, event) };
 }
 
 /** The server sends one JSON per line, and a line can arrive in several pieces. */
