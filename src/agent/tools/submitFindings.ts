@@ -22,7 +22,7 @@ export const submitFindings = tool({
         }),
       )
       .describe("Lines to hold for a problem that the other checks do not see. Usually empty"),
-    summary: z.string().describe("What the project manager must know, in two or three short sentences"),
+    summary: z.string().describe("The one thing the project manager must know, in one short sentence without item numbers"),
   }),
   strict: true,
   execute: async (findings) => findings,

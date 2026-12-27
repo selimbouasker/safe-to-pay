@@ -1,10 +1,10 @@
 /** Name shown for each tool of the agent, in the usual order of a review. */
 export const TOOL_LABELS: Record<string, string> = {
-  read_pay_app: "Read the pay application",
-  get_lien_waivers: "Read the lien waivers",
-  get_subcontract: "Read the contract in Procore",
-  get_billing_history: "Read past billing in Procore",
-  find_change_orders: "Look for change orders in Procore",
-  check_insurance: "Check the insurance certificate",
-  submit_findings: "Submit the findings",
+  read_pay_app: "Pay application",
+  get_lien_waivers: "Lien waivers",
+  get_subcontract: "Contract",
+  get_billing_history: "Past billing",
+  find_change_orders: "Change orders",
+  check_insurance: "Insurance",
+  submit_findings: "Conclusion",
 };

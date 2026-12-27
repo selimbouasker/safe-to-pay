@@ -2,8 +2,9 @@ import { usd } from "@/documents/usd";
 import { draftEmail } from "@/email/draftEmail";
 import type { Review } from "@/review/events";
 import type { PmAnswers, SettledLine, Settlement } from "@/review/settle";
+import { Documents } from "./Documents";
 import { EmailDraft } from "./EmailDraft";
-import { Evidence } from "./Evidence";
+import { Fold } from "./Fold";
 import { AgentTrace } from "./AgentTrace";
 import { PmQuestions } from "./PmQuestions";
 import type { Trace } from "./trace";
@@ -54,20 +55,24 @@ export function ReviewPanel({ review: { records, findings }, trace, settlement, 
           ))}
         </ul>
       )}
-      <p className="mt-5 text-sm font-medium">Note from the agent</p>
-      <p className="mt-1 max-w-prose leading-relaxed">{findings.summary}</p>
+      <p className="mt-5 max-w-prose leading-relaxed">{findings.summary}</p>
       {problems.length === 0 && (
         <PmQuestions lines={lines} records={records} findings={findings} answers={answers} onAnswer={onAnswer} />
       )}
       {/* Below the questions: this list changes with the answers, and must not move the buttons. */}
       {held.length > 0 && <HeldLines lines={held} />}
       {email && <EmailDraft email={email} />}
-      <Evidence records={records} />
-      <details className="mt-8">
-        <summary className="cursor-pointer text-xl tracking-[-0.03em]">What the agent did, turn by turn</summary>
-        <AgentTrace trace={trace} />
-        <p className="mt-4 text-sm text-muted">Then code took all the records and calculated the verdict, without AI.</p>
-      </details>
+      <div className="mt-10">
+        <Fold title="Documents">
+          <Documents records={records} />
+        </Fold>
+        <Fold title="How the agent worked">
+          <AgentTrace trace={trace} />
+          <p className="mt-4 text-sm text-muted">
+            Then code took all the records and calculated the verdict, without AI.
+          </p>
+        </Fold>
+      </div>
     </div>
   );
 }

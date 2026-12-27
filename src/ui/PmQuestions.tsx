@@ -1,7 +1,7 @@
 import { usd } from "@/documents/usd";
 import type { Records, PmAnswers, SettledLine } from "@/review/settle";
 import type { Review } from "@/review/events";
-import { SourceLink } from "./SourceLink";
+import { ChangeOrderCard, SignedStatus } from "./records";
 
 type Props = {
   lines: SettledLine[];
@@ -98,18 +98,13 @@ function ExtraWork({ line, records, findings }: { line: SettledLine } & Pick<Pro
       </p>
       {order ? (
         <div className="mt-1 space-y-1 text-sm text-muted">
-          <p>
-            The agent linked it to <SourceLink href={order.source}>{order.title}</SourceLink>
-          </p>
+          {/* A div: the card opens a dialog, which is not allowed inside a paragraph. */}
+          <div>
+            The agent linked it to <ChangeOrderCard order={order} label={order.title} />
+          </div>
           <p>{match?.reason}</p>
-          {order.signed ? (
-            <p className="font-medium text-met">✓ Signed{order.signedOn && ` on ${order.signedOn}`}</p>
-          ) : (
-            <>
-              <p className="font-medium text-warning">! Not signed. If you say yes, you pay it without a signature.</p>
-              {order.notes && <p>Notes in Procore: {order.notes}</p>}
-            </>
-          )}
+          <SignedStatus order={order} />
+          {!order.signed && <p>If you say yes, you pay it without a signature.</p>}
         </div>
       ) : (
         <p className="mt-1 text-sm font-medium text-problem">

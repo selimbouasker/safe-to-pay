@@ -7,7 +7,7 @@ const DESCRIBE: Describe = {
   read_pay_app: ({ lines, summary, mathProblems }) =>
     `${usd(summary.paymentDue)} requested, ${lines.length} lines, ${mathProblems.length === 0 ? "the math is right" : "the math is wrong"}`,
   get_lien_waivers: (waivers) =>
-    waivers.length === 0 ? "None received" : waivers.map(({ type, amount }) => `${type}, ${usd(amount)}`).join("; "),
+    waivers.length === 0 ? "None received" : waivers.map(({ type, amount }) => `${usd(amount)} ${type.split(" ")[0]}`).join(", "),
   get_subcontract: ({ total, lines, signed }) =>
     `${usd(total)}, ${lines.length} parts, ${signed ? "signed" : "not signed"}`,
   get_billing_history: ({ invoices, approvedToDate }) =>
@@ -21,8 +21,9 @@ const DESCRIBE: Describe = {
     return insured ? `All ${checks.length} requirements met` : `${problems} of ${checks.length} requirements not met`;
   },
   submit_findings: ({ changeOrderMatches, holds }) => {
-    const links = changeOrderMatches.map(({ item, changeOrderNumber }) => `item ${item} is ${changeOrderNumber}`);
-    return [links.join(", ") || "No extra work", `${holds.length} other problems`].join("; ");
+    const numbers = changeOrderMatches.map((match) => match.changeOrderNumber).join(", ");
+    const links = numbers ? `Extra work linked to ${numbers}` : "No extra work";
+    return holds.length > 0 ? `${links}, ${holds.length} more to hold` : links;
   },
 };
 

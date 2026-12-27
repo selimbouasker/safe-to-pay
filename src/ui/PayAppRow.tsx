@@ -43,5 +43,5 @@ function describe(state: ReviewState): string {
   if (state.step === "failed") return "Stopped";
   if (state.step !== "running") return "Not checked yet";
   const current = state.trace.at(-1)?.findLast((call) => !call.result);
-  return current ? (TOOL_LABELS[current.name] ?? current.name) : "Claude is thinking";
+  return current ? `Checking: ${TOOL_LABELS[current.name] ?? current.name}` : "Thinking";
 }
