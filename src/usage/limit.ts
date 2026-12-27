@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { PAY_APPLICATIONS } from "@/demo";
 import { type Count, memoryCounter, redisCounter } from "./counter";
 
-export const RUNS_PER_VISITOR = 5;
-export const RUNS_PER_DAY = 100;
+export const RUNS_PER_VISITOR = 10;
+export const RUNS_PER_DAY = 30;
 
 /** Says why this review cannot start, or null when it can. One run is one review per pay application. */
 export async function refuseReview(visitor: string, now: Date, count: Count): Promise<string | null> {
